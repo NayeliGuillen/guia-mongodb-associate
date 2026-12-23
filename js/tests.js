@@ -421,6 +421,22 @@
       return 'no lanzó error';
     });
 
+    if (MDB.sync && MDB.sync.merge) {
+      const P = (done, extra = {}) => Object.assign({ progress: { done }, cards: {}, exams: [], last: null }, extra);
+      test('Sync: la fusión une el progreso local y el de la nube', () => {
+        const m = MDB.sync.merge(P({ a: true }, { cards: { q1: true }, exams: [{ date: 1, correct: 1, total: 2 }] }), P({ b: true }, { cards: { q2: true }, exams: [{ date: 2, correct: 2, total: 2 }] }), { lastSyncedAt: 10 });
+        return (Object.keys(m.progress.done).sort().join() === 'a,b' && Object.keys(m.cards).length === 2 && m.exams[0].date === 2) || JSON.stringify(m);
+      });
+      test('Sync: un reinicio en otro dispositivo descarta el progreso local anterior', () => {
+        const m = MDB.sync.merge(P({ a: true }), P({}, { resetAt: 20 }), { lastSyncedAt: 10 });
+        return Object.keys(m.progress.done).length === 0 || JSON.stringify(m);
+      });
+      test('Sync: un dispositivo que nunca sincronizó conserva su progreso', () => {
+        const m = MDB.sync.merge(P({ a: true }), P({}, { resetAt: 20 }), {});
+        return m.progress.done.a === true || JSON.stringify(m);
+      });
+    }
+
     const failed = results.filter((r) => !r.ok);
     return { total: results.length, passed: results.length - failed.length, failed: failed.length, results };
   }
@@ -435,12 +451,13 @@
     const base = path.join(__dirname, '..');
     SCRIPT_FILES.forEach((f) => require(path.join(base, f)));
     require(path.join(base, 'js/exam.js'));
+    require(path.join(base, 'js/sync.js'));
     const report = runTests();
 
     // Node-only checks: index.html loads every script, and the mongosh load script is in sync.
     const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8');
     const extra = [];
-    SCRIPT_FILES.concat(['js/exam.js', 'js/app.js', 'js/tests.js']).forEach((f) => {
+    SCRIPT_FILES.concat(['js/exam.js', 'js/app.js', 'js/tests.js', 'js/firebase-config.js', 'js/sync.js']).forEach((f) => {
       extra.push({ name: `index.html carga ${f}`, ok: html.includes(`src="${f}"`) });
     });
     const loader = path.join(base, 'data', 'mongosh-load.js');

@@ -32,6 +32,29 @@ Cada lección tiene una explicación breve, de 2 a 4 ejemplos con su resultado y
 
 Al resolver ejercicios aparecen avisos de ánimo; al completar una lección hay confeti y un acceso directo a la siguiente. La página de inicio muestra el progreso global y un botón para continuar donde lo dejaste.
 
+## Guardar el progreso en Firebase (opcional)
+
+Por defecto el progreso se guarda solo en el `localStorage` del navegador. Si configuras Firebase, aparece el botón 👤 en la barra superior para **iniciar sesión con Google**. Con la sesión iniciada, los ejercicios completados, las tarjetas dominadas, los simulacros y la última lección se guardan en Firestore, en el documento `users/{uid}`, y se sincronizan entre dispositivos.
+
+Cómo funciona:
+
+- El progreso local se mantiene: la guía sigue funcionando sin conexión, y la sincronización se pone al día al volver.
+- Al iniciar sesión se combinan los datos del dispositivo y los de la nube; no se pierde lo hecho en ninguno de los dos.
+- Si pulsas **Reiniciar progreso** con la sesión iniciada, el reinicio se aplica también en los demás dispositivos.
+- El SDK de Firebase se descarga desde el CDN de Google solo si hay configuración. Con `file://` no hay sincronización (Firebase Authentication necesita `http` o `https`): usa la versión publicada.
+
+Pasos para activarlo:
+
+1. En https://console.firebase.google.com crea un proyecto (Google Analytics no hace falta).
+2. **Build → Authentication → Get started → Sign-in method → Google → Enable**, y guarda.
+3. En **Authentication → Settings → Authorized domains**, añade el dominio donde está publicada la guía, por ejemplo `nayeliguillen.github.io`.
+4. **Build → Firestore Database → Create database**, en modo producción y en la región que prefieras.
+5. En **Firestore → Rules**, pega el contenido de `firestore.rules` y pulsa **Publish**. Estas reglas permiten que cada persona lea y escriba solo su propio documento.
+6. En **Project settings → General → Your apps**, crea una app **Web** (`</>`) y copia el objeto `firebaseConfig`.
+7. Pégalo en `js/firebase-config.js`, sustituyendo `MDB.firebaseConfig = null;`.
+
+Los valores de `firebaseConfig` identifican el proyecto y no son secretos: la seguridad la dan Firebase Authentication y las reglas de Firestore.
+
 ## Estructura
 
 ```
@@ -43,6 +66,9 @@ js/engine.js          Evaluador: consultas, proyección, sort/skip/limit, escrit
                       findAndModify, índices, explain simplificado y etapas de agregación
 js/exam.js            Simulacro de examen
 js/app.js             Interfaz: rutas, menú lateral y buscador, lecciones, ejercicios, progreso
+js/sync.js            Sincronización opcional del progreso con Firebase (Auth + Firestore)
+js/firebase-config.js Configuración de Firebase (null = solo localStorage)
+firestore.rules       Reglas de seguridad de Firestore para el progreso
 js/tests.js           Pruebas (navegador: #/tests · Node: node js/tests.js)
 data/modules.js       Dominios, pesos y objetivos del examen
 data/dataset.js       Dataset compartido: movies (40) y comments (30), inspirado en sample_mflix

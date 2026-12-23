@@ -1,0 +1,20 @@
+rules_version = '2';
+
+// Each signed-in user can read and write only their own progress document: users/{uid}.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['progress', 'cards', 'exams', 'last', 'resetAt', 'updatedAt', 'clientUpdatedAt'])
+        && request.resource.data.progress is map
+        && request.resource.data.cards is map
+        && request.resource.data.exams is list
+        && request.resource.data.exams.size() <= 10;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -78,6 +78,7 @@
   }
   function saveHistory(list) {
     try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 10))); } catch (e) { /* storage unavailable */ }
+    if (MDB.sync) MDB.sync.notify();
   }
 
   // ------------------------------------------------------------------ UI

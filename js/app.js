@@ -19,8 +19,11 @@
   function readJSON(key, fallback) {
     try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
   }
+  const SYNCED_KEYS = new Set([PROGRESS_KEY, LAST_KEY, CARDS_KEY]);
+
   function writeJSON(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable (private mode) */ }
+    if (SYNCED_KEYS.has(key) && MDB.sync) MDB.sync.notify();
   }
 
   let progress = readJSON(PROGRESS_KEY, { done: {} });
@@ -346,8 +349,82 @@
     if (!confirm('¿Borrar todo el progreso de los ejercicios? Esta acción no se puede deshacer.')) return;
     progress = { done: {} };
     writeJSON(PROGRESS_KEY, progress);
+    if (MDB.sync) MDB.sync.reset();
     renderSidebarProgress();
     route();
+  }
+
+  // ------------------------------------------------------------------ account (Firebase sync)
+
+  const SYNC_LABEL = {
+    off: '', loading: 'Conectando…', 'signed-out': 'Sin iniciar sesión', syncing: 'Sincronizando…',
+    saved: '☁️ Progreso guardado en la nube', saving: 'Guardando…', offline: 'Sin conexión: se guardará al volver', error: 'Error de sincronización',
+  };
+
+  let pendingSignInToast = false;
+
+  function renderAccount(st) {
+    const btn = $('#account-btn');
+    const panel = $('#account-panel');
+    if (!btn || !panel) return;
+    btn.dataset.status = st.status;
+    btn.innerHTML = st.user && st.user.photo
+      ? `<img src="${esc(st.user.photo)}" alt="" referrerpolicy="no-referrer"><span class="sync-dot"></span>`
+      : `<span aria-hidden="true">${st.user ? '☁️' : '👤'}</span><span class="sync-dot"></span>`;
+    btn.setAttribute('aria-label', st.user ? `Cuenta: ${st.user.name || st.user.email}. ${SYNC_LABEL[st.status] || ''}` : 'Guardar progreso en la nube');
+    let html;
+    if (st.status === 'unavailable') {
+      html = st.reason === 'file'
+        ? '<p><strong>Sincronización no disponible aquí</strong></p><p class="muted">Abriste la guía como archivo local. Para guardar tu progreso en la nube, usa la versión publicada en internet. Aquí el progreso se guarda solo en este navegador.</p>'
+        : '<p><strong>Progreso guardado en este navegador</strong></p><p class="muted">La sincronización con la nube (Firebase) todavía no está configurada. Mira la sección "Guardar el progreso en Firebase" del README.</p>';
+    } else if (!st.user) {
+      html = `<p><strong>Guarda tu progreso en la nube</strong></p>
+        <p class="muted">Inicia sesión para guardar ejercicios, tarjetas y simulacros, y seguir en cualquier dispositivo.</p>
+        <button class="btn primary" data-signin ${st.status === 'loading' ? 'disabled' : ''}>Iniciar sesión con Google</button>
+        ${st.status === 'error' ? `<p class="notice bad">${esc(st.reason)}</p>` : ''}`;
+    } else {
+      html = `<div class="account-user">${st.user.photo ? `<img src="${esc(st.user.photo)}" alt="" referrerpolicy="no-referrer">` : ''}<div><strong>${esc(st.user.name || '')}</strong><br><span class="muted">${esc(st.user.email || '')}</span></div></div>
+        <p class="sync-line" data-status="${esc(st.status)}"><span class="sync-dot"></span> ${esc(SYNC_LABEL[st.status] || st.status)}</p>
+        ${st.status === 'error' ? `<p class="notice bad">${esc(st.reason)}</p>` : ''}
+        <button class="btn" data-signout>Cerrar sesión</button>`;
+    }
+    panel.innerHTML = html;
+    const si = panel.querySelector('[data-signin]');
+    if (si) si.addEventListener('click', () => { pendingSignInToast = true; MDB.sync.signIn(); });
+    const so = panel.querySelector('[data-signout]');
+    if (so) so.addEventListener('click', async () => { await MDB.sync.signOut(); toast('👋 Sesión cerrada. Tu progreso sigue guardado en la nube.'); });
+  }
+
+  function setupAccount() {
+    const btn = $('#account-btn');
+    const panel = $('#account-panel');
+    btn.addEventListener('click', (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; btn.setAttribute('aria-expanded', String(!panel.hidden)); });
+    document.addEventListener('click', (e) => { if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
+    MDB.sync.subscribe((st) => {
+      renderAccount(st);
+      if (st.user && pendingSignInToast && st.status === 'saved') {
+        pendingSignInToast = false;
+        toast(`☁️ Sesión iniciada como ${esc(st.user.name || st.user.email)}. Tu progreso se guarda en la nube.`);
+      }
+    });
+    MDB.sync.onRemoteApplied = ({ firstSync }) => {
+      progress = readJSON(PROGRESS_KEY, { done: {} });
+      if (!progress || typeof progress.done !== 'object') progress = { done: {} };
+      renderSidebarProgress();
+      const h = location.hash || '#/';
+      if (firstSync || h === '#/' || h.startsWith('#/cards')) route();
+      else if (h.startsWith('#/lesson/')) {
+        const l = lessonById(decodeURIComponent(h.split('/')[2] || ''));
+        if (l) {
+          updateLessonProgress(l);
+          (l.exercises || []).forEach((ex) => {
+            const c = document.getElementById('ex-' + ex.id);
+            if (c && progress.done[ex.id] && !c.classList.contains('solved')) { c.classList.add('solved'); c.querySelector('[data-status]').textContent = '✔ Completado'; }
+          });
+        }
+      }
+    };
+    MDB.sync.init();
   }
 
   function renderLesson(id) {
@@ -1058,6 +1135,7 @@
     renderSidebar();
     window.addEventListener('hashchange', route);
     route();
+    if (MDB.sync) setupAccount();
   }
 
   MDB.ui = { highlight, esc };
