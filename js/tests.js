@@ -457,7 +457,7 @@
     // Node-only checks: index.html loads every script, and the mongosh load script is in sync.
     const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8');
     const extra = [];
-    SCRIPT_FILES.concat(['js/exam.js', 'js/app.js', 'js/tests.js', 'js/firebase-config.js', 'js/sync.js']).forEach((f) => {
+    SCRIPT_FILES.concat(['js/exam.js', 'js/app.js', 'js/tests.js', 'js/firebase-config.js', 'js/sync.js', 'js/icons.js']).forEach((f) => {
       extra.push({ name: `index.html carga ${f}`, ok: html.includes(`src="${f}"`) });
     });
     const loader = path.join(base, 'data', 'mongosh-load.js');

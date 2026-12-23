@@ -176,7 +176,7 @@
         </div>
         <div class="actions">
           <button class="btn" data-nav="-1" ${state.index === 0 ? 'disabled' : ''}>← Anterior</button>
-          <button class="btn" data-flag>${item.flagged ? '★ Marcada para revisar' : '☆ Marcar para revisar'}</button>
+          <button class="btn" data-flag>${item.flagged ? `${MDB.icon('flagFilled')} Marcada para revisar` : `${MDB.icon('flag')} Marcar para revisar`}</button>
           ${state.index < state.exam.length - 1 ? '<button class="btn primary" data-nav="1">Siguiente →</button>' : '<button class="btn primary" data-finish>Terminar examen</button>'}
         </div>
       </section>
@@ -253,7 +253,7 @@
             ${q.code ? `<pre class="code">${MDB.ui.highlight(q.code)}</pre>` : ''}
             <ul class="review-options">
               ${q.options.map((o, i) => `<li class="${o.correct ? 'is-correct' : ''} ${it.answer.includes(i) ? 'is-chosen' : ''}">
-                <strong>${o.correct ? '✔' : '✘'}</strong> ${esc(o.text)}${it.answer.includes(i) ? ' <em>(tu respuesta)</em>' : ''}
+                ${MDB.icon(o.correct ? 'check' : 'x')} ${esc(o.text)}${it.answer.includes(i) ? ' <em>(tu respuesta)</em>' : ''}
                 <div class="why">${esc(o.why)}</div></li>`).join('')}
             </ul>
             ${!it.answer.length ? '<p class="muted">No respondiste esta pregunta.</p>' : ''}

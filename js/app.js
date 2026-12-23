@@ -148,15 +148,17 @@
 
   /** Icon and accent color of every domain. */
   const MODULE_META = {
-    0: { icon: '🎯', color: '#7c5cff' },
-    1: { icon: '📄', color: '#14a38b' },
-    2: { icon: '🛠️', color: '#16a34a' },
-    3: { icon: '⚡', color: '#e08a1e' },
-    4: { icon: '🧩', color: '#d6457f' },
-    5: { icon: '🧭', color: '#2b7bd6' },
-    6: { icon: '💻', color: '#7a5af0' },
+    0: { icon: 'target', color: '#7c5cff' },
+    1: { icon: 'doc', color: '#14a38b' },
+    2: { icon: 'database', color: '#16a34a' },
+    3: { icon: 'bolt', color: '#e08a1e' },
+    4: { icon: 'nodes', color: '#d6457f' },
+    5: { icon: 'window', color: '#2b7bd6' },
+    6: { icon: 'code', color: '#7a5af0' },
   };
   const meta = (mid) => MODULE_META[mid] || MODULE_META[0];
+  const ico = (name, cls) => MDB.icon(name, cls);
+  const modIcon = (mid, cls) => ico(meta(mid).icon, cls);
 
   /** Next lesson to study: the last one visited if it is unfinished, otherwise the first unfinished one. */
   function resumeLesson() {
@@ -231,7 +233,7 @@
     nav.innerHTML = modules.map((m) => `
       <li class="nav-module" data-module="${m.id}" style="--mod:${meta(m.id).color}">
         <div class="nav-module-head">
-          <span class="nav-module-title"><span class="mod-icon" aria-hidden="true">${meta(m.id).icon}</span> ${m.id === 0 ? '' : `${m.id}. `}${esc(m.title)}</span>
+          <span class="nav-module-title"><span class="mod-icon">${modIcon(m.id)}</span> ${m.id === 0 ? '' : `${m.id}. `}${esc(m.title)}</span>
           ${m.weight ? `<span class="weight">${m.weight} %</span>` : ''}
         </div>
         <div class="mini-bar" aria-hidden="true"><div data-module-bar="${m.id}"></div></div>
@@ -254,7 +256,7 @@
       const el = document.querySelector(`[data-check="${CSS.escape(l.id)}"]`);
       if (!el) continue;
       const p = lessonProgress(l);
-      el.textContent = p.total && p.done === p.total ? '✔' : (p.done ? `${p.done}/${p.total}` : '');
+      if (p.total && p.done === p.total) el.innerHTML = ico('check'); else el.textContent = p.done ? `${p.done}/${p.total}` : '';
       el.classList.toggle('complete', p.total > 0 && p.done === p.total);
     }
     for (const m of modules) {
@@ -299,9 +301,9 @@
       <section class="hero">
         <div class="hero-text">
           <p class="eyebrow">MongoDB Associate Developer · C#</p>
-          <h1>${started ? '¡Hola de nuevo! 👋' : '¡Te damos la bienvenida a tu guía de estudio! 👋'}</h1>
+          <h1>${started ? '¡Hola de nuevo!' : 'Te damos la bienvenida a tu guía de estudio'}</h1>
           <p class="lead">${started
-            ? `Llevas <strong>${total.done}</strong> de ${total.total} ejercicios y ${doneModules} de 6 dominios completos. ${next ? '¡Sigue así!' : '¡Completaste toda la guía! 🏆'}`
+            ? `Llevas <strong>${total.done}</strong> de ${total.total} ejercicios y ${doneModules} de 6 dominios completos. ${next ? '¡Sigue así!' : '¡Completaste toda la guía!'}`
             : 'Lecciones cortas, ejemplos que se ejecutan solos, ejercicios que se corrigen al instante y un simulacro con el reparto real del examen.'}</p>
           <div class="actions">
             ${next
@@ -312,9 +314,9 @@
         <div class="hero-ring">${ring(pct(total))}<span class="muted">de la guía</span></div>
       </section>
       <section class="quick-grid">
-        <a class="quick-card" href="#/exam"><span class="quick-icon">⏱️</span><strong>Simulacro</strong><span>${MDB.exam.questions} preguntas · ${MDB.exam.minutes} min</span></a>
-        <a class="quick-card" href="#/cards"><span class="quick-icon">🃏</span><strong>Tarjetas de repaso</strong><span>Repasa con preguntas rápidas</span></a>
-        <a class="quick-card" href="#/console"><span class="quick-icon">⌨️</span><strong>Consola</strong><span>Experimenta con mongosh</span></a>
+        <a class="quick-card" href="#/exam"><span class="quick-icon">${MDB.icon('timer')}</span><strong>Simulacro</strong><span>${MDB.exam.questions} preguntas · ${MDB.exam.minutes} min</span></a>
+        <a class="quick-card" href="#/cards"><span class="quick-icon">${MDB.icon('cards')}</span><strong>Tarjetas de repaso</strong><span>Repasa con preguntas rápidas</span></a>
+        <a class="quick-card" href="#/console"><span class="quick-icon">${MDB.icon('terminal')}</span><strong>Consola</strong><span>Experimenta con mongosh</span></a>
       </section>
       <h2>Dominios del examen</h2>
       <section class="module-grid">
@@ -323,11 +325,11 @@
           const first = lessonsOf(m.id).find((l) => { const lp = lessonProgress(l); return lp.done < lp.total; }) || lessonsOf(m.id)[0];
           const complete = p.total && p.done === p.total;
           return `<a class="module-card ${complete ? 'complete' : ''}" href="#/lesson/${esc(first.id)}" style="--mod:${meta(m.id).color}">
-            <span class="module-icon" aria-hidden="true">${meta(m.id).icon}</span>
+            <span class="module-icon">${modIcon(m.id)}</span>
             <span class="module-card-title">${m.id}. ${esc(m.title)}</span>
             <span class="weight">${m.weight} % del examen</span>
             <span class="bar"><span style="width:${pct(p)}%"></span></span>
-            <span class="muted">${complete ? '🏅 Completado' : `${p.done}/${p.total} ejercicios · ${lessonsOf(m.id).length} lecciones`}</span>
+            <span class="muted">${complete ? `${ico('award')} Completado` : `${p.done}/${p.total} ejercicios · ${lessonsOf(m.id).length} lecciones`}</span>
           </a>`;
         }).join('')}
       </section>
@@ -358,7 +360,7 @@
 
   const SYNC_LABEL = {
     off: '', loading: 'Conectando…', 'signed-out': 'Sin iniciar sesión', syncing: 'Sincronizando…',
-    saved: '☁️ Progreso guardado en la nube', saving: 'Guardando…', offline: 'Sin conexión: se guardará al volver', error: 'Error de sincronización',
+    saved: 'Progreso guardado en la nube', saving: 'Guardando…', offline: 'Sin conexión: se guardará al volver', error: 'Error de sincronización',
   };
 
   let pendingSignInToast = false;
@@ -370,7 +372,7 @@
     btn.dataset.status = st.status;
     btn.innerHTML = st.user && st.user.photo
       ? `<img src="${esc(st.user.photo)}" alt="" referrerpolicy="no-referrer"><span class="sync-dot"></span>`
-      : `<span aria-hidden="true">${st.user ? '☁️' : '👤'}</span><span class="sync-dot"></span>`;
+      : `${ico(st.user ? 'cloud' : 'user')}<span class="sync-dot"></span>`;
     btn.setAttribute('aria-label', st.user ? `Cuenta: ${st.user.name || st.user.email}. ${SYNC_LABEL[st.status] || ''}` : 'Guardar progreso en la nube');
     let html;
     if (st.status === 'unavailable') {
@@ -386,13 +388,13 @@
       html = `<div class="account-user">${st.user.photo ? `<img src="${esc(st.user.photo)}" alt="" referrerpolicy="no-referrer">` : ''}<div><strong>${esc(st.user.name || '')}</strong><br><span class="muted">${esc(st.user.email || '')}</span></div></div>
         <p class="sync-line" data-status="${esc(st.status)}"><span class="sync-dot"></span> ${esc(SYNC_LABEL[st.status] || st.status)}</p>
         ${st.status === 'error' ? `<p class="notice bad">${esc(st.reason)}</p>` : ''}
-        <button class="btn" data-signout>Cerrar sesión</button>`;
+        <button class="btn" data-signout>${ico('logout')} Cerrar sesión</button>`;
     }
     panel.innerHTML = html;
     const si = panel.querySelector('[data-signin]');
     if (si) si.addEventListener('click', () => { pendingSignInToast = true; MDB.sync.signIn(); });
     const so = panel.querySelector('[data-signout]');
-    if (so) so.addEventListener('click', async () => { await MDB.sync.signOut(); toast('👋 Sesión cerrada. Tu progreso sigue guardado en la nube.'); });
+    if (so) so.addEventListener('click', async () => { await MDB.sync.signOut(); toast(`${ico('logout')} Sesión cerrada. Tu progreso sigue guardado en la nube.`); });
   }
 
   function setupAccount() {
@@ -404,7 +406,7 @@
       renderAccount(st);
       if (st.user && pendingSignInToast && st.status === 'saved') {
         pendingSignInToast = false;
-        toast(`☁️ Sesión iniciada como ${esc(st.user.name || st.user.email)}. Tu progreso se guarda en la nube.`);
+        toast(`${ico('cloud')} Sesión iniciada como ${esc(st.user.name || st.user.email)}. Tu progreso se guarda en la nube.`);
       }
     });
     MDB.sync.onRemoteApplied = ({ firstSync }) => {
@@ -419,7 +421,7 @@
           updateLessonProgress(l);
           (l.exercises || []).forEach((ex) => {
             const c = document.getElementById('ex-' + ex.id);
-            if (c && progress.done[ex.id] && !c.classList.contains('solved')) { c.classList.add('solved'); c.querySelector('[data-status]').textContent = '✔ Completado'; }
+            if (c && progress.done[ex.id] && !c.classList.contains('solved')) { c.classList.add('solved'); c.querySelector('[data-status]').innerHTML = `${ico('check')} Completado`; }
           });
         }
       }
@@ -440,7 +442,7 @@
     main().innerHTML = `
       <div class="lesson-strip" aria-hidden="true"><div id="lesson-bar-fill" style="width:${pct(p)}%"></div></div>
       <header class="page-head">
-        <p class="eyebrow"><span aria-hidden="true">${meta(mod.id).icon}</span> ${mod.id === 0 ? '' : `Dominio ${mod.id} · `}${esc(mod.title)}${mod.weight ? ` · ${mod.weight} % del examen` : ''}</p>
+        <p class="eyebrow">${modIcon(mod.id)} ${mod.id === 0 ? '' : `Dominio ${mod.id} · `}${esc(mod.title)}${mod.weight ? ` · ${mod.weight} % del examen` : ''}</p>
         <h1><span class="lesson-num">${esc(l.id)}</span> ${esc(l.title)}</h1>
         <p class="source"><strong>Fuente:</strong> ${esc(l.source)}</p>
         ${(l.objectives || []).length ? `<ul class="objectives">${l.objectives.map((o) => `<li><span class="obj-id">${esc(o)}</span> ${esc(mod.objectives[o])}</li>`).join('')}</ul>` : ''}
@@ -475,7 +477,7 @@
     const list = orderedLessons();
     const next = list[list.indexOf(l) + 1];
     slot.innerHTML = `<section class="lesson-done ${animate ? 'pop' : ''}">
-      <span class="lesson-done-icon" aria-hidden="true">🎉</span>
+      <span class="lesson-done-icon">${ico('award')}</span>
       <div><strong>¡Lección completada!</strong><br><span class="muted">Resolviste los ${(l.exercises || []).length} ejercicios.</span></div>
       ${next ? `<a class="btn primary" href="#/lesson/${esc(next.id)}">Siguiente: ${esc(next.id)} →</a>` : '<a class="btn primary" href="#/exam">Ir al simulacro →</a>'}
     </section>`;
@@ -526,7 +528,7 @@
       <div class="exercise-head">
         <span class="badge badge-${ex.type}">${TYPE_LABEL[ex.type]}${ex.multi ? ' · varias respuestas' : ''}</span>
         <span class="ex-num">Ejercicio ${n + 1}</span>
-        <span class="status" data-status>${progress.done[ex.id] ? '✔ Completado' : ''}</span>
+        <span class="status" data-status>${progress.done[ex.id] ? `${ico('check')} Completado` : ''}</span>
       </div>
       <div class="prompt">${ex.prompt}</div>
       ${ex.code ? `<pre class="code">${highlight(ex.code)}</pre>` : ''}
@@ -539,7 +541,7 @@
   function setSolved(card, ex, lesson) {
     const isNew = !progress.done[ex.id];
     if (isNew) markDone(ex.id);
-    card.querySelector('[data-status]').textContent = '✔ Completado';
+    card.querySelector('[data-status]').innerHTML = `${ico('check')} Completado`;
     card.classList.add('solved');
     if (isNew) { card.classList.remove('celebrate'); void card.offsetWidth; card.classList.add('celebrate'); }
     updateLessonProgress(lesson);
@@ -550,10 +552,10 @@
       showLessonDone(lesson, true);
       const mp = moduleProgress(lesson.module);
       if (mp.done === mp.total && lesson.module > 0) {
-        toast(`🏅 ¡Completaste el dominio <strong>${esc(modules.find((m) => m.id === lesson.module).title)}</strong>!`);
-      } else toast(`🎉 ¡Lección ${esc(lesson.id)} completada!`);
+        toast(`${ico('trophy')} ¡Completaste el dominio <strong>${esc(modules.find((m) => m.id === lesson.module).title)}</strong>!`);
+      } else toast(`${ico('award')} ¡Lección ${esc(lesson.id)} completada!`);
     } else {
-      toast(`✔ ${CHEERS[Math.floor(Math.random() * CHEERS.length)]} Llevas ${p.done}/${p.total} en esta lección.`);
+      toast(`${ico('checkCircle')} ${CHEERS[Math.floor(Math.random() * CHEERS.length)]} Llevas ${p.done}/${p.total} en esta lección.`);
     }
   }
 
@@ -683,8 +685,8 @@
       <textarea class="editor" spellcheck="false" rows="${Math.min(12, Math.max(3, (ex.starter || '').split('\n').length + 1))}" aria-label="Editor de consulta">${esc(ex.starter || '')}</textarea>
       <div class="actions">
         <button class="btn primary" data-check>Comprobar</button>
-        <button class="btn" data-run>▶ Ejecutar</button>
-        <button class="btn" data-hint>💡 Pista</button>
+        <button class="btn" data-run>${ico('play')} Ejecutar</button>
+        <button class="btn" data-hint>${ico('bulb')} Pista</button>
         <button class="btn" data-show>Ver solución</button>
         <button class="btn ghost" data-reset>Restablecer</button>
         <span class="hint">Ctrl+Enter = comprobar</span>
@@ -698,9 +700,9 @@
     const hintBtn = body.querySelector('[data-hint]');
     hintBtn.addEventListener('click', () => {
       const box = body.querySelector('.hint-box');
-      box.insertAdjacentHTML('beforeend', `<p class="notice hint-note">💡 <strong>Pista ${hintIndex + 1} de ${hints.length}:</strong> ${hints[hintIndex]}</p>`);
+      box.insertAdjacentHTML('beforeend', `<p class="notice hint-note">${ico('bulb')} <strong>Pista ${hintIndex + 1} de ${hints.length}:</strong> ${hints[hintIndex]}</p>`);
       hintIndex++;
-      if (hintIndex >= hints.length) { hintBtn.disabled = true; hintBtn.textContent = '💡 Sin más pistas'; }
+      if (hintIndex >= hints.length) { hintBtn.disabled = true; hintBtn.innerHTML = `${ico('bulb')} Sin más pistas`; }
     });
     const showSolution = (lead) => {
       let expected = '';
@@ -790,7 +792,7 @@
       <ol class="steps">${ex.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
       <div class="actions">
         <button class="btn" data-show>Ver solución y resultado esperado</button>
-        <button class="btn primary" data-done>${progress.done[ex.id] ? 'Hecho ✔ (desmarcar)' : 'Marcar como hecho'}</button>
+        <button class="btn primary" data-done>${progress.done[ex.id] ? 'Hecho (desmarcar)' : 'Marcar como hecho'}</button>
       </div>
       <div class="solution" hidden>
         <p class="label">Solución</p>
@@ -818,7 +820,7 @@
         updateLessonProgress(lesson);
       } else {
         setSolved(card, ex, lesson);
-        ev.target.textContent = 'Hecho ✔ (desmarcar)';
+        ev.target.textContent = 'Hecho (desmarcar)';
       }
     });
   }
@@ -967,8 +969,8 @@
       const failed = r.results.filter((x) => !x.ok);
       out.innerHTML = `
         <section class="card"><h2>${r.passed}/${r.total} correctas · ${r.failed} fallidas <span class="muted">(${ms} ms)</span></h2>
-        ${failed.length ? `<ul class="test-list">${failed.map((x) => `<li class="fail">✘ ${esc(x.name)}<div class="why">${esc(x.message)}</div></li>`).join('')}</ul>` : '<p class="notice ok">Todas las pruebas pasan.</p>'}
-        <details><summary>Ver todas</summary><ul class="test-list">${r.results.map((x) => `<li class="${x.ok ? 'pass' : 'fail'}">${x.ok ? '✔' : '✘'} ${esc(x.name)}</li>`).join('')}</ul></details>
+        ${failed.length ? `<ul class="test-list">${failed.map((x) => `<li class="fail">${ico('x')} ${esc(x.name)}<div class="why">${esc(x.message)}</div></li>`).join('')}</ul>` : '<p class="notice ok">Todas las pruebas pasan.</p>'}
+        <details><summary>Ver todas</summary><ul class="test-list">${r.results.map((x) => `<li class="${x.ok ? 'pass' : 'fail'}">${ico(x.ok ? 'check' : 'x')} ${esc(x.name)}</li>`).join('')}</ul></details>
         </section>`;
     };
     $('#run-tests').addEventListener('click', run);
@@ -1000,45 +1002,45 @@
     const inScope = pool.filter((q) => cards.filter === 'all' || String(q.module) === cards.filter);
     const knownInScope = inScope.filter((q) => known[q.id]).length;
     const q = cards.deck[cards.index];
-    const chips = [['all', 'Todos', '✨']].concat(modules.filter((m) => m.id > 0).map((m) => [String(m.id), m.title, meta(m.id).icon]));
+    const chips = [['all', 'Todos', 'grid']].concat(modules.filter((m) => m.id > 0).map((m) => [String(m.id), m.title, meta(m.id).icon]));
     main().innerHTML = `
       <header class="page-head">
         <p class="eyebrow">Repaso</p>
-        <h1>🃏 Tarjetas de repaso</h1>
+        <h1>${ico('cards', 'title-ico')} Tarjetas de repaso</h1>
         <p class="lead">Lee la pregunta, piensa la respuesta y dale la vuelta a la tarjeta. Marca las que ya dominas y las demás volverán a salir.</p>
       </header>
       <div class="chips" role="group" aria-label="Filtrar por dominio">
-        ${chips.map(([id, label, icon]) => `<button class="chip ${cards.filter === id ? 'active' : ''}" data-filter="${id}">${icon} ${esc(label)}</button>`).join('')}
+        ${chips.map(([id, label, icon]) => `<button class="chip ${cards.filter === id ? 'active' : ''}" data-filter="${id}">${ico(icon)} ${esc(label)}</button>`).join('')}
       </div>
       <div class="cards-meta">
-        <span>🏆 ${knownInScope} de ${inScope.length} dominadas</span>
+        <span>${ico('trophy')} ${knownInScope} de ${inScope.length} dominadas</span>
         <span class="bar small-bar"><span style="width:${inScope.length ? Math.round((100 * knownInScope) / inScope.length) : 0}%"></span></span>
         <label class="toggle"><input type="checkbox" id="hide-known" ${cards.hideKnown ? 'checked' : ''}> Ocultar las que ya domino</label>
       </div>
       ${q ? `
         <article class="flashcard ${cards.flipped ? 'flipped' : ''}" id="flashcard" style="--mod:${meta(q.module).color}" tabindex="0" aria-label="Tarjeta. Pulsa para darle la vuelta">
-          <p class="eyebrow">${meta(q.module).icon} ${esc((modules.find((m) => m.id === q.module) || {}).title || '')} · tarjeta ${cards.index + 1} de ${cards.deck.length}</p>
+          <p class="eyebrow">${modIcon(q.module)} ${esc((modules.find((m) => m.id === q.module) || {}).title || '')} · tarjeta ${cards.index + 1} de ${cards.deck.length}</p>
           <div class="prompt">${q.prompt}</div>
           ${q.code ? `<pre class="code">${highlight(q.code)}</pre>` : ''}
           ${cards.flipped ? `
             <div class="card-answer">
               <p class="label">Respuesta${q.options.filter((o) => o.correct).length > 1 ? 's' : ''}</p>
-              ${q.options.filter((o) => o.correct).map((o) => `<div class="answer-item">✔ <strong>${esc(o.text)}</strong><div class="why">${esc(o.why)}</div></div>`).join('')}
+              ${q.options.filter((o) => o.correct).map((o) => `<div class="answer-item">${ico('check')} <strong>${esc(o.text)}</strong><div class="why">${esc(o.why)}</div></div>`).join('')}
               <details><summary>Ver por qué fallan las demás opciones</summary>
-                ${q.options.filter((o) => !o.correct).map((o) => `<div class="answer-item wrong">✘ ${esc(o.text)}<div class="why">${esc(o.why)}</div></div>`).join('')}
+                ${q.options.filter((o) => !o.correct).map((o) => `<div class="answer-item wrong">${ico('x')} ${esc(o.text)}<div class="why">${esc(o.why)}</div></div>`).join('')}
               </details>
             </div>` : `
             <ul class="card-options">${q.options.map((o) => `<li>${esc(o.text)}</li>`).join('')}</ul>
-            <p class="tap-hint">👆 Pulsa la tarjeta o la barra espaciadora para ver la respuesta</p>`}
+            <p class="tap-hint">${ico('pointer')} Pulsa la tarjeta o la barra espaciadora para ver la respuesta</p>`}
         </article>
         <div class="actions card-actions">
           ${cards.flipped
-            ? `<button class="btn big" data-again>😅 Repasar otra vez</button><button class="btn primary big" data-known>😎 ¡La sabía!</button>`
+            ? `<button class="btn big" data-again>${ico('rotate')} Repasar otra vez</button><button class="btn primary big" data-known>${ico('check')} ¡La sabía!</button>`
             : '<button class="btn primary big" data-flip>Ver respuesta</button>'}
           <button class="btn ghost" data-skip>Saltar →</button>
         </div>` : `
         <section class="card empty-deck">
-          <p class="big-emoji" aria-hidden="true">🎉</p>
+          <p class="big-emoji">${ico('trophy')}</p>
           <h2>¡No quedan tarjetas!</h2>
           <p class="muted">${knownInScope === inScope.length && inScope.length ? 'Dominas todas las tarjetas de este filtro.' : 'Terminaste este mazo.'}</p>
           <div class="actions"><button class="btn primary" data-restart>Barajar de nuevo</button>${knownInScope ? '<button class="btn danger" data-forget>Volver a repasar todas</button>' : ''}</div>
@@ -1061,7 +1063,7 @@
       const k = readJSON(CARDS_KEY, {});
       k[q.id] = true;
       writeJSON(CARDS_KEY, k);
-      toast('😎 ¡Una menos! Tarjeta dominada.');
+      toast(`${ico('checkCircle')} ¡Una menos! Tarjeta dominada.`);
       if (cards.index === cards.deck.length - 1) confetti();
       advance();
     });
@@ -1113,7 +1115,7 @@
     document.documentElement.dataset.theme = theme;
     const b = $('#theme-toggle');
     if (b) {
-      b.textContent = theme === 'dark' ? '☀' : '☾';
+      b.innerHTML = ico(theme === 'dark' ? 'sun' : 'moon');
       b.setAttribute('aria-label', theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
     }
   }

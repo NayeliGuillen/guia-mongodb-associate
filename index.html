@@ -10,7 +10,7 @@
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
   <header class="topbar">
-    <button class="icon-btn" id="menu-toggle" aria-label="Abrir o cerrar el menú">☰</button>
+    <button class="icon-btn" id="menu-toggle" aria-label="Abrir o cerrar el menú"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
     <a class="brand" href="#/"><span class="brand-leaf" aria-hidden="true">◆</span> MongoDB Associate Developer <span class="brand-sub">· Guía C#</span></a>
     <nav class="top-links" aria-label="Secciones">
       <a href="#/exam">Simulacro</a>
@@ -18,9 +18,9 @@
       <a href="#/console">Consola</a>
       <a href="#/dataset">Dataset</a>
     </nav>
-    <button class="icon-btn" id="theme-toggle" aria-label="Cambiar a modo oscuro">☾</button>
+    <button class="icon-btn" id="theme-toggle" aria-label="Cambiar a modo oscuro"></button>
     <div class="account">
-      <button class="icon-btn account-btn" id="account-btn" aria-haspopup="true" aria-expanded="false" aria-label="Guardar progreso en la nube">👤</button>
+      <button class="icon-btn account-btn" id="account-btn" aria-haspopup="true" aria-expanded="false" aria-label="Guardar progreso en la nube"></button>
       <div class="account-panel" id="account-panel" hidden></div>
     </div>
   </header>
@@ -49,6 +49,7 @@
     <main id="main" tabindex="-1"></main>
   </div>
 
+  <script src="js/icons.js"></script>
   <script src="js/bson.js"></script>
   <script src="js/parser.js"></script>
   <script src="js/engine.js"></script>
