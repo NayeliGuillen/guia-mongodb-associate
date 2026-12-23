@@ -9,7 +9,14 @@
 (function (root) {
   'use strict';
   const MDB = root.MDB = root.MDB || {};
-  MDB.firebaseConfig = null;
+  MDB.firebaseConfig = {
+    apiKey: 'AIzaSyB0itKWgT8NYFElyKJdwd6RadV0fKGRmm0',
+    authDomain: 'guia-mongo.firebaseapp.com',
+    projectId: 'guia-mongo',
+    storageBucket: 'guia-mongo.firebasestorage.app',
+    messagingSenderId: '347934642390',
+    appId: '1:347934642390:web:b553fdf63c372785d67977',
+  };
   // Example:
   // MDB.firebaseConfig = {
   //   apiKey: '...',
