@@ -59,6 +59,8 @@ Los valores de `firebaseConfig` identifican el proyecto y no son secretos: la se
 
 ```
 index.html            Página única: carga todos los scripts
+manifest.webmanifest  Nombre e íconos para instalar la guía en la pantalla de inicio
+img/                  Ícono de la guía (SVG) y sus versiones PNG para pestaña, iPhone y Android
 css/styles.css        Estilos, tema claro y oscuro, diseño responsive
 js/bson.js            ObjectId, orden de tipos BSON, igualdad, clonado, impresión estilo mongosh
 js/parser.js          Parser de JSON flexible y de comandos mongosh (sin eval ni new Function)
