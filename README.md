@@ -17,6 +17,7 @@ Navegadores probados: Chrome (escritorio y vista móvil). Cualquier navegador mo
 |---|---|---|
 | Lecciones | `#/lesson/<id>` | 38 lecciones: la 0 (cómo es el examen) y una o más por cada objetivo de los 6 dominios. |
 | Simulacro | `#/exam` | 53 preguntas en 75 minutos (o 20 en 28). Las preguntas se eligen al azar según el peso de cada dominio: 4, 27, 9, 2, 1 y 10. Al final muestra la nota por dominio y el repaso de los fallos. |
+| Tarjetas de repaso | `#/cards` | Preguntas del banco en formato de tarjeta: piensas la respuesta, le das la vuelta (clic o barra espaciadora) y marcas las que ya dominas. Se pueden filtrar por dominio. |
 | Consola | `#/console` | Ejecuta comandos de mongosh sobre el dataset simulado. |
 | Dataset | `#/dataset` | Esquema y documentos del dataset, y descarga del script de carga para mongosh. |
 | Complementos | `#/complements` | Lista de los temas que no están en la guía oficial. |
@@ -26,8 +27,10 @@ Cada lección tiene una explicación breve, de 2 a 4 ejemplos con su resultado y
 
 - **Opción múltiple** (`choice`): se corrige al instante y explica por qué cada opción es correcta o incorrecta.
 - **Completar código** (`fill`).
-- **Escribe la consulta** (`query`): tu comando de mongosh se ejecuta sobre el dataset simulado y se compara con la solución. Se comparan los documentos devueltos o, si el comando escribe, el estado final de la colección.
+- **Escribe la consulta** (`query`): tu comando de mongosh se ejecuta sobre el dataset simulado y se compara con la solución. Se comparan los documentos devueltos o, si el comando escribe, el estado final de la colección. Tiene pistas progresivas: método, operadores y estructura de la solución.
 - **Práctica** (`practice`): pasos para Atlas, mongosh o una aplicación C#, con el comando de carga de datos, la solución y el resultado esperado.
+
+Al resolver ejercicios aparecen avisos de ánimo; al completar una lección hay confeti y un acceso directo a la siguiente. La página de inicio muestra el progreso global y un botón para continuar donde lo dejaste.
 
 ## Estructura
 

@@ -11,6 +11,8 @@
   const PROGRESS_KEY = 'mdbGuide.progress.v1';
   const THEME_KEY = 'mdbGuide.theme';
   const CONSOLE_KEY = 'mdbGuide.console';
+  const LAST_KEY = 'mdbGuide.last';
+  const CARDS_KEY = 'mdbGuide.cards.v1';
 
   // ------------------------------------------------------------------ storage
 
@@ -136,6 +138,79 @@
   }, { done: 0, total: 0 });
   const pct = (p) => (p.total ? Math.round((100 * p.done) / p.total) : 0);
 
+  const totalProgress = () => MDB.lessons.reduce((acc, l) => {
+    const p = lessonProgress(l);
+    return { done: acc.done + p.done, total: acc.total + p.total };
+  }, { done: 0, total: 0 });
+
+  /** Icon and accent color of every domain. */
+  const MODULE_META = {
+    0: { icon: '🎯', color: '#7c5cff' },
+    1: { icon: '📄', color: '#14a38b' },
+    2: { icon: '🛠️', color: '#16a34a' },
+    3: { icon: '⚡', color: '#e08a1e' },
+    4: { icon: '🧩', color: '#d6457f' },
+    5: { icon: '🧭', color: '#2b7bd6' },
+    6: { icon: '💻', color: '#7a5af0' },
+  };
+  const meta = (mid) => MODULE_META[mid] || MODULE_META[0];
+
+  /** Next lesson to study: the last one visited if it is unfinished, otherwise the first unfinished one. */
+  function resumeLesson() {
+    const last = lessonById(readJSON(LAST_KEY, null));
+    if (last) { const p = lessonProgress(last); if (p.done < p.total) return last; }
+    return orderedLessons().find((l) => { const p = lessonProgress(l); return p.done < p.total; }) || null;
+  }
+
+  // ------------------------------------------------------------------ feedback effects
+
+  const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function toast(html, kind = 'ok') {
+    let host = document.getElementById('toasts');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'toasts';
+      host.className = 'toasts';
+      host.setAttribute('aria-live', 'polite');
+      document.body.appendChild(host);
+    }
+    const t = document.createElement('div');
+    t.className = 'toast ' + kind;
+    t.innerHTML = html;
+    host.appendChild(t);
+    while (host.children.length > 3) host.firstElementChild.remove();
+    setTimeout(() => t.classList.add('out'), 2600);
+    setTimeout(() => t.remove(), 3100);
+  }
+
+  function confetti() {
+    if (reducedMotion()) return;
+    const colors = ['#3ecf8e', '#ffcf70', '#7c5cff', '#ff8a80', '#8cc8f2', '#f472b6'];
+    const box = document.createElement('div');
+    box.className = 'confetti';
+    box.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 70; i++) {
+      const s = document.createElement('span');
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.background = colors[i % colors.length];
+      s.style.animationDelay = Math.random() * 0.5 + 's';
+      s.style.animationDuration = 1.8 + Math.random() * 1.4 + 's';
+      s.style.setProperty('--drift', (Math.random() * 160 - 80) + 'px');
+      box.appendChild(s);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 4000);
+  }
+
+  function ring(p, size = 112) {
+    const r = (size - 12) / 2, c = 2 * Math.PI * r, h = size / 2;
+    return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${p} % completado">
+      <circle cx="${h}" cy="${h}" r="${r}" class="ring-bg"/>
+      <circle cx="${h}" cy="${h}" r="${r}" class="ring-fg" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - p / 100)).toFixed(1)}" transform="rotate(-90 ${h} ${h})"/>
+      <text x="50%" y="50%" dy="0.35em" text-anchor="middle">${p}%</text></svg>`;
+  }
+
   const searchIndex = MDB.lessons.map((l) => ({
     id: l.id,
     text: normalize([l.id, l.title, l.summary, stripTags(l.content), (l.complements || []).join(' '),
@@ -151,9 +226,9 @@
   function renderSidebar() {
     const nav = $('#nav-list');
     nav.innerHTML = modules.map((m) => `
-      <li class="nav-module" data-module="${m.id}">
+      <li class="nav-module" data-module="${m.id}" style="--mod:${meta(m.id).color}">
         <div class="nav-module-head">
-          <span class="nav-module-title">${m.id === 0 ? '' : `${m.id}. `}${esc(m.title)}</span>
+          <span class="nav-module-title"><span class="mod-icon" aria-hidden="true">${meta(m.id).icon}</span> ${m.id === 0 ? '' : `${m.id}. `}${esc(m.title)}</span>
           ${m.weight ? `<span class="weight">${m.weight} %</span>` : ''}
         </div>
         <div class="mini-bar" aria-hidden="true"><div data-module-bar="${m.id}"></div></div>
@@ -179,7 +254,12 @@
       el.textContent = p.total && p.done === p.total ? '✔' : (p.done ? `${p.done}/${p.total}` : '');
       el.classList.toggle('complete', p.total > 0 && p.done === p.total);
     }
-    const total = MDB.lessons.reduce((acc, l) => { const p = lessonProgress(l); return { done: acc.done + p.done, total: acc.total + p.total }; }, { done: 0, total: 0 });
+    for (const m of modules) {
+      const head = document.querySelector(`.nav-module[data-module="${m.id}"]`);
+      const mp = moduleProgress(m.id);
+      if (head) head.classList.toggle('complete', mp.total > 0 && mp.done === mp.total);
+    }
+    const total = totalProgress();
     const g = $('#global-progress');
     if (g) g.textContent = `${total.done}/${total.total} ejercicios · ${pct(total)} %`;
   }
@@ -208,28 +288,43 @@
   // ------------------------------------------------------------------ pages
 
   function renderHome() {
-    const total = MDB.lessons.reduce((acc, l) => { const p = lessonProgress(l); return { done: acc.done + p.done, total: acc.total + p.total }; }, { done: 0, total: 0 });
+    const total = totalProgress();
+    const next = resumeLesson();
+    const started = total.done > 0;
+    const doneModules = modules.filter((m) => m.id > 0 && (() => { const p = moduleProgress(m.id); return p.total && p.done === p.total; })()).length;
     main().innerHTML = `
-      <header class="page-head">
-        <p class="eyebrow">MongoDB Associate Developer · C#</p>
-        <h1>Guía de estudio interactiva</h1>
-        <p class="lead">Lecciones basadas en la guía oficial del examen, con ejemplos ejecutables, ejercicios que se corrigen al instante y un simulacro con el reparto real de preguntas.</p>
-      </header>
-      <section class="grid-3">
-        <div class="stat"><span class="stat-value">${MDB.exam.questions}</span><span>preguntas</span></div>
-        <div class="stat"><span class="stat-value">${MDB.exam.minutes}</span><span>minutos</span></div>
-        <div class="stat"><span class="stat-value">${pct(total)} %</span><span>tu progreso (${total.done}/${total.total})</span></div>
+      <section class="hero">
+        <div class="hero-text">
+          <p class="eyebrow">MongoDB Associate Developer · C#</p>
+          <h1>${started ? '¡Hola de nuevo! 👋' : '¡Te damos la bienvenida a tu guía de estudio! 👋'}</h1>
+          <p class="lead">${started
+            ? `Llevas <strong>${total.done}</strong> de ${total.total} ejercicios y ${doneModules} de 6 dominios completos. ${next ? '¡Sigue así!' : '¡Completaste toda la guía! 🏆'}`
+            : 'Lecciones cortas, ejemplos que se ejecutan solos, ejercicios que se corrigen al instante y un simulacro con el reparto real del examen.'}</p>
+          <div class="actions">
+            ${next
+              ? `<a class="btn primary big" href="#/lesson/${esc(next.id)}">${started ? 'Continuar' : 'Empezar'}: ${esc(next.id)} ${esc(next.title)} →</a>`
+              : '<a class="btn primary big" href="#/exam">¡Todo completado! Haz un simulacro →</a>'}
+          </div>
+        </div>
+        <div class="hero-ring">${ring(pct(total))}<span class="muted">de la guía</span></div>
       </section>
-      <section class="card">
-        <h2>Dominios del examen</h2>
+      <section class="quick-grid">
+        <a class="quick-card" href="#/exam"><span class="quick-icon">⏱️</span><strong>Simulacro</strong><span>${MDB.exam.questions} preguntas · ${MDB.exam.minutes} min</span></a>
+        <a class="quick-card" href="#/cards"><span class="quick-icon">🃏</span><strong>Tarjetas de repaso</strong><span>Repasa con preguntas rápidas</span></a>
+        <a class="quick-card" href="#/console"><span class="quick-icon">⌨️</span><strong>Consola</strong><span>Experimenta con mongosh</span></a>
+      </section>
+      <h2>Dominios del examen</h2>
+      <section class="module-grid">
         ${modules.filter((m) => m.id > 0).map((m) => {
           const p = moduleProgress(m.id);
-          const first = lessonsOf(m.id)[0];
-          return `<a class="module-row" href="#/lesson/${esc(first.id)}">
-            <span class="module-name">${m.id}. ${esc(m.title)}</span>
-            <span class="weight">${m.weight} %</span>
+          const first = lessonsOf(m.id).find((l) => { const lp = lessonProgress(l); return lp.done < lp.total; }) || lessonsOf(m.id)[0];
+          const complete = p.total && p.done === p.total;
+          return `<a class="module-card ${complete ? 'complete' : ''}" href="#/lesson/${esc(first.id)}" style="--mod:${meta(m.id).color}">
+            <span class="module-icon" aria-hidden="true">${meta(m.id).icon}</span>
+            <span class="module-card-title">${m.id}. ${esc(m.title)}</span>
+            <span class="weight">${m.weight} % del examen</span>
             <span class="bar"><span style="width:${pct(p)}%"></span></span>
-            <span class="muted">${p.done}/${p.total}</span>
+            <span class="muted">${complete ? '🏅 Completado' : `${p.done}/${p.total} ejercicios · ${lessonsOf(m.id).length} lecciones`}</span>
           </a>`;
         }).join('')}
       </section>
@@ -263,9 +358,12 @@
     const i = list.indexOf(l);
     const prev = list[i - 1], next = list[i + 1];
     const p = lessonProgress(l);
+    writeJSON(LAST_KEY, l.id);
+    main().style.setProperty('--mod', meta(mod.id).color);
     main().innerHTML = `
+      <div class="lesson-strip" aria-hidden="true"><div id="lesson-bar-fill" style="width:${pct(p)}%"></div></div>
       <header class="page-head">
-        <p class="eyebrow">${mod.id === 0 ? '' : `Dominio ${mod.id} · `}${esc(mod.title)}${mod.weight ? ` · ${mod.weight} % del examen` : ''}</p>
+        <p class="eyebrow"><span aria-hidden="true">${meta(mod.id).icon}</span> ${mod.id === 0 ? '' : `Dominio ${mod.id} · `}${esc(mod.title)}${mod.weight ? ` · ${mod.weight} % del examen` : ''}</p>
         <h1><span class="lesson-num">${esc(l.id)}</span> ${esc(l.title)}</h1>
         <p class="source"><strong>Fuente:</strong> ${esc(l.source)}</p>
         ${(l.objectives || []).length ? `<ul class="objectives">${l.objectives.map((o) => `<li><span class="obj-id">${esc(o)}</span> ${esc(mod.objectives[o])}</li>`).join('')}</ul>` : ''}
@@ -274,6 +372,7 @@
       <section class="card content">${l.content}</section>
       ${(l.examples || []).length ? `<section><h2>Ejemplos</h2><div id="examples"></div></section>` : ''}
       <section><h2>Ejercicios</h2><div id="exercises"></div></section>
+      <div id="lesson-done-slot"></div>
       <nav class="pager">
         ${prev ? `<a class="btn" href="#/lesson/${esc(prev.id)}">← ${esc(prev.id)} ${esc(prev.title)}</a>` : '<span></span>'}
         ${next ? `<a class="btn primary" href="#/lesson/${esc(next.id)}">${esc(next.id)} ${esc(next.title)} →</a>` : '<a class="btn primary" href="#/exam">Ir al simulacro →</a>'}
@@ -282,11 +381,27 @@
     (l.examples || []).forEach((eg, n) => exHost.appendChild(renderExample(eg, n)));
     const host = $('#exercises');
     (l.exercises || []).forEach((ex, n) => host.appendChild(renderExercise(ex, n, l)));
+    if (p.total && p.done === p.total) showLessonDone(l, false);
   }
 
   function updateLessonProgress(l) {
+    const p = lessonProgress(l);
     const el = $('#lesson-progress');
-    if (el) { const p = lessonProgress(l); el.textContent = `${p.done}/${p.total} ejercicios completados`; }
+    if (el) el.textContent = `${p.done}/${p.total} ejercicios completados`;
+    const bar = $('#lesson-bar-fill');
+    if (bar) bar.style.width = pct(p) + '%';
+  }
+
+  function showLessonDone(l, animate) {
+    const slot = $('#lesson-done-slot');
+    if (!slot) return;
+    const list = orderedLessons();
+    const next = list[list.indexOf(l) + 1];
+    slot.innerHTML = `<section class="lesson-done ${animate ? 'pop' : ''}">
+      <span class="lesson-done-icon" aria-hidden="true">🎉</span>
+      <div><strong>¡Lección completada!</strong><br><span class="muted">Resolviste los ${(l.exercises || []).length} ejercicios.</span></div>
+      ${next ? `<a class="btn primary" href="#/lesson/${esc(next.id)}">Siguiente: ${esc(next.id)} →</a>` : '<a class="btn primary" href="#/exam">Ir al simulacro →</a>'}
+    </section>`;
   }
 
   // ------------------------------------------------------------------ examples
@@ -342,11 +457,27 @@
     return card;
   }
 
+  const CHEERS = ['¡Bien hecho!', '¡Excelente!', '¡Correcto!', '¡Así se hace!', '¡Muy bien!', '¡Genial!'];
+
   function setSolved(card, ex, lesson) {
-    if (!progress.done[ex.id]) markDone(ex.id);
+    const isNew = !progress.done[ex.id];
+    if (isNew) markDone(ex.id);
     card.querySelector('[data-status]').textContent = '✔ Completado';
     card.classList.add('solved');
+    if (isNew) { card.classList.remove('celebrate'); void card.offsetWidth; card.classList.add('celebrate'); }
     updateLessonProgress(lesson);
+    if (!isNew) return;
+    const p = lessonProgress(lesson);
+    if (p.done === p.total) {
+      confetti();
+      showLessonDone(lesson, true);
+      const mp = moduleProgress(lesson.module);
+      if (mp.done === mp.total && lesson.module > 0) {
+        toast(`🏅 ¡Completaste el dominio <strong>${esc(modules.find((m) => m.id === lesson.module).title)}</strong>!`);
+      } else toast(`🎉 ¡Lección ${esc(lesson.id)} completada!`);
+    } else {
+      toast(`✔ ${CHEERS[Math.floor(Math.random() * CHEERS.length)]} Llevas ${p.done}/${p.total} en esta lección.`);
+    }
   }
 
   function renderExercise(ex, n, lesson) {
@@ -452,6 +583,21 @@
     return E.run(db, src);
   }
 
+  /** Progressive hints derived from the solution: collection and method, then operators, then the skeleton. */
+  function hintsFor(ex) {
+    const out = [];
+    try {
+      const sts = MDB.parser.parseProgram(ex.solution);
+      const last = sts[sts.length - 1];
+      out.push(`Trabaja sobre <code>db.${esc(last.collection)}</code> con ${last.calls.map((c) => `<code>${esc(c.name)}()</code>`).join(' → ')}.`);
+    } catch (e) { /* the solution always parses; tests check it */ }
+    const ops = [...new Set(ex.solution.match(/\$[A-Za-z]+(?=\s*:)/g) || [])];
+    if (ops.length) out.push(`Operadores o etapas que necesitas: ${ops.map((o) => `<code>${esc(o)}</code>`).join(', ')}.`);
+    const skeleton = ex.solution.replace(/'[^']*'|"[^"]*"/g, "'…'").replace(/\b\d+(\.\d+)?\b/g, '…');
+    out.push(`Estructura de la solución (sin valores):<pre class="code">${highlight(skeleton)}</pre>`);
+    return out;
+  }
+
   function renderQuery(ex, body, card, lesson) {
     const setupNote = (ex.setup || []).length
       ? `<p class="notice info">Antes de tu comando se ejecuta: <code>${ex.setup.map(esc).join('</code>, <code>')}</code></p>` : '';
@@ -460,14 +606,25 @@
       <textarea class="editor" spellcheck="false" rows="${Math.min(12, Math.max(3, (ex.starter || '').split('\n').length + 1))}" aria-label="Editor de consulta">${esc(ex.starter || '')}</textarea>
       <div class="actions">
         <button class="btn primary" data-check>Comprobar</button>
-        <button class="btn" data-run>Ejecutar</button>
+        <button class="btn" data-run>▶ Ejecutar</button>
+        <button class="btn" data-hint>💡 Pista</button>
         <button class="btn" data-show>Ver solución</button>
         <button class="btn ghost" data-reset>Restablecer</button>
         <span class="hint">Ctrl+Enter = comprobar</span>
       </div>
+      <div class="hint-box" aria-live="polite"></div>
       <div class="feedback" aria-live="polite"></div>`;
     const ta = body.querySelector('textarea');
     const fb = body.querySelector('.feedback');
+    const hints = hintsFor(ex);
+    let hintIndex = 0;
+    const hintBtn = body.querySelector('[data-hint]');
+    hintBtn.addEventListener('click', () => {
+      const box = body.querySelector('.hint-box');
+      box.insertAdjacentHTML('beforeend', `<p class="notice hint-note">💡 <strong>Pista ${hintIndex + 1} de ${hints.length}:</strong> ${hints[hintIndex]}</p>`);
+      hintIndex++;
+      if (hintIndex >= hints.length) { hintBtn.disabled = true; hintBtn.textContent = '💡 Sin más pistas'; }
+    });
     const showSolution = (lead) => {
       let expected = '';
       try { expected = formatResult(runForDisplay(ex, ex.solution)); } catch (e) { expected = e.message; }
@@ -741,6 +898,114 @@
     run();
   }
 
+  // ------------------------------------------------------------------ flashcards
+
+  const cards = { filter: 'all', hideKnown: true, deck: [], index: 0, flipped: false };
+
+  function shuffled(list) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  function buildDeck() {
+    const known = readJSON(CARDS_KEY, {});
+    cards.deck = shuffled(MDB.examPool().filter((q) =>
+      (cards.filter === 'all' || String(q.module) === cards.filter) && !(cards.hideKnown && known[q.id])));
+    cards.index = 0;
+    cards.flipped = false;
+  }
+
+  function renderCards() {
+    if (!cards.deck.length && cards.index === 0) buildDeck();
+    const known = readJSON(CARDS_KEY, {});
+    const pool = MDB.examPool();
+    const inScope = pool.filter((q) => cards.filter === 'all' || String(q.module) === cards.filter);
+    const knownInScope = inScope.filter((q) => known[q.id]).length;
+    const q = cards.deck[cards.index];
+    const chips = [['all', 'Todos', '✨']].concat(modules.filter((m) => m.id > 0).map((m) => [String(m.id), m.title, meta(m.id).icon]));
+    main().innerHTML = `
+      <header class="page-head">
+        <p class="eyebrow">Repaso</p>
+        <h1>🃏 Tarjetas de repaso</h1>
+        <p class="lead">Lee la pregunta, piensa la respuesta y dale la vuelta a la tarjeta. Marca las que ya dominas y las demás volverán a salir.</p>
+      </header>
+      <div class="chips" role="group" aria-label="Filtrar por dominio">
+        ${chips.map(([id, label, icon]) => `<button class="chip ${cards.filter === id ? 'active' : ''}" data-filter="${id}">${icon} ${esc(label)}</button>`).join('')}
+      </div>
+      <div class="cards-meta">
+        <span>🏆 ${knownInScope} de ${inScope.length} dominadas</span>
+        <span class="bar small-bar"><span style="width:${inScope.length ? Math.round((100 * knownInScope) / inScope.length) : 0}%"></span></span>
+        <label class="toggle"><input type="checkbox" id="hide-known" ${cards.hideKnown ? 'checked' : ''}> Ocultar las que ya domino</label>
+      </div>
+      ${q ? `
+        <article class="flashcard ${cards.flipped ? 'flipped' : ''}" id="flashcard" style="--mod:${meta(q.module).color}" tabindex="0" aria-label="Tarjeta. Pulsa para darle la vuelta">
+          <p class="eyebrow">${meta(q.module).icon} ${esc((modules.find((m) => m.id === q.module) || {}).title || '')} · tarjeta ${cards.index + 1} de ${cards.deck.length}</p>
+          <div class="prompt">${q.prompt}</div>
+          ${q.code ? `<pre class="code">${highlight(q.code)}</pre>` : ''}
+          ${cards.flipped ? `
+            <div class="card-answer">
+              <p class="label">Respuesta${q.options.filter((o) => o.correct).length > 1 ? 's' : ''}</p>
+              ${q.options.filter((o) => o.correct).map((o) => `<div class="answer-item">✔ <strong>${esc(o.text)}</strong><div class="why">${esc(o.why)}</div></div>`).join('')}
+              <details><summary>Ver por qué fallan las demás opciones</summary>
+                ${q.options.filter((o) => !o.correct).map((o) => `<div class="answer-item wrong">✘ ${esc(o.text)}<div class="why">${esc(o.why)}</div></div>`).join('')}
+              </details>
+            </div>` : `
+            <ul class="card-options">${q.options.map((o) => `<li>${esc(o.text)}</li>`).join('')}</ul>
+            <p class="tap-hint">👆 Pulsa la tarjeta o la barra espaciadora para ver la respuesta</p>`}
+        </article>
+        <div class="actions card-actions">
+          ${cards.flipped
+            ? `<button class="btn big" data-again>😅 Repasar otra vez</button><button class="btn primary big" data-known>😎 ¡La sabía!</button>`
+            : '<button class="btn primary big" data-flip>Ver respuesta</button>'}
+          <button class="btn ghost" data-skip>Saltar →</button>
+        </div>` : `
+        <section class="card empty-deck">
+          <p class="big-emoji" aria-hidden="true">🎉</p>
+          <h2>¡No quedan tarjetas!</h2>
+          <p class="muted">${knownInScope === inScope.length && inScope.length ? 'Dominas todas las tarjetas de este filtro.' : 'Terminaste este mazo.'}</p>
+          <div class="actions"><button class="btn primary" data-restart>Barajar de nuevo</button>${knownInScope ? '<button class="btn danger" data-forget>Volver a repasar todas</button>' : ''}</div>
+        </section>`}`;
+    const rerender = () => renderCards();
+    main().querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => { cards.filter = b.dataset.filter; buildDeck(); rerender(); }));
+    $('#hide-known').addEventListener('change', (e) => { cards.hideKnown = e.target.checked; buildDeck(); rerender(); });
+    const flip = () => { cards.flipped = !cards.flipped; rerender(); };
+    const advance = () => { cards.index++; cards.flipped = false; rerender(); };
+    const fc = $('#flashcard');
+    if (fc) {
+      fc.addEventListener('click', (e) => { if (!cards.flipped && !e.target.closest('a, button, details')) flip(); });
+      if (!cards.flipped) fc.focus({ preventScroll: true });
+    }
+    const on = (sel, fn) => { const b = main().querySelector(sel); if (b) b.addEventListener('click', fn); };
+    on('[data-flip]', flip);
+    on('[data-skip]', advance);
+    on('[data-again]', () => { cards.deck.push(cards.deck[cards.index]); advance(); });
+    on('[data-known]', () => {
+      const k = readJSON(CARDS_KEY, {});
+      k[q.id] = true;
+      writeJSON(CARDS_KEY, k);
+      toast('😎 ¡Una menos! Tarjeta dominada.');
+      if (cards.index === cards.deck.length - 1) confetti();
+      advance();
+    });
+    on('[data-restart]', () => { buildDeck(); rerender(); });
+    on('[data-forget]', () => {
+      if (!confirm('¿Volver a mostrar todas las tarjetas que marcaste como dominadas?')) return;
+      writeJSON(CARDS_KEY, {});
+      buildDeck();
+      rerender();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (!location.hash.startsWith('#/cards') || (e.target instanceof Element && e.target.closest('input, textarea, select'))) return;
+    if (e.key === ' ' && $('#flashcard')) {
+      e.preventDefault();
+      const b = main().querySelector('[data-flip]');
+      if (b) b.click();
+    }
+  });
+
   // ------------------------------------------------------------------ router
 
   function route() {
@@ -748,6 +1013,7 @@
     const parts = hash.replace(/^#\/?/, '').split('/');
     document.body.classList.remove('nav-open');
     setActiveNav(hash);
+    main().style.removeProperty('--mod');
     switch (parts[0]) {
       case '': renderHome(); break;
       case 'lesson': renderLesson(decodeURIComponent(parts[1] || '')); break;
@@ -756,6 +1022,7 @@
       case 'dataset': renderDataset(); break;
       case 'complements': renderComplements(); break;
       case 'tests': renderTests(); break;
+      case 'cards': cards.deck = []; cards.index = 0; renderCards(); break;
       default: renderHome();
     }
     const m = main();
