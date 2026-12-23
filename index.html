@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guía MongoDB Associate Developer (C#)</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="topbar">
+    <button class="icon-btn" id="menu-toggle" aria-label="Abrir o cerrar el menú">☰</button>
+    <a class="brand" href="#/"><span class="brand-leaf" aria-hidden="true">◆</span> MongoDB Associate Developer <span class="brand-sub">· Guía C#</span></a>
+    <nav class="top-links" aria-label="Secciones">
+      <a href="#/exam">Simulacro</a>
+      <a href="#/console">Consola</a>
+      <a href="#/dataset">Dataset</a>
+    </nav>
+    <button class="icon-btn" id="theme-toggle" aria-label="Cambiar a modo oscuro">☾</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Temario">
+      <div class="search-box">
+        <label for="search" class="visually-hidden">Buscar en las lecciones</label>
+        <input id="search" type="search" placeholder="Buscar lecciones, operadores…" autocomplete="off">
+      </div>
+      <p class="global-progress"><span id="global-progress"></span></p>
+      <ul class="nav-list" id="nav-list"></ul>
+      <p class="muted" id="search-empty" hidden>Sin resultados.</p>
+      <div class="sidebar-footer">
+        <a href="#/">Inicio</a>
+        <a href="#/exam">Simulacro de examen</a>
+        <a href="#/console">Consola</a>
+        <a href="#/dataset">Dataset</a>
+        <a href="#/complements">Temas "Complemento"</a>
+        <a href="#/tests">Pruebas</a>
+        <button class="btn small danger" id="reset-progress">Reiniciar progreso</button>
+      </div>
+    </aside>
+    <div class="nav-overlay" id="nav-overlay"></div>
+    <main id="main" tabindex="-1"></main>
+  </div>
+
+  <script src="js/bson.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="data/modules.js"></script>
+  <script src="data/dataset.js"></script>
+  <script src="data/lessons-m0-m1.js"></script>
+  <script src="data/lessons-m2-crud.js"></script>
+  <script src="data/lessons-m2-agg.js"></script>
+  <script src="data/lessons-m3.js"></script>
+  <script src="data/lessons-m4-m5.js"></script>
+  <script src="data/lessons-m6.js"></script>
+  <script src="data/questions.js"></script>
+  <script src="js/exam.js"></script>
+  <script src="js/tests.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
