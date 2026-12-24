@@ -285,8 +285,37 @@
   }
 
   function setActiveNav(hash) {
-    document.querySelectorAll('#nav-list a, .top-links a').forEach((a) => {
-      a.classList.toggle('active', a.getAttribute('href') === hash);
+    document.querySelectorAll('#nav-list a, .top-links a, .bottom-nav a').forEach((a) => {
+      a.classList.toggle('active', a.getAttribute('href') === hash || (a.getAttribute('href') === '#/' && hash === ''));
+    });
+    const menu = $('#bottom-menu');
+    if (menu) menu.classList.toggle('active', hash.startsWith('#/lesson/') || document.body.classList.contains('nav-open'));
+  }
+
+  /**
+   * Prepares tables for small screens: wraps them and labels every cell with its column header,
+   * so CSS can show each row as a card on phones.
+   */
+  function enhanceTables(rootEl) {
+    rootEl.querySelectorAll('table.facts').forEach((tb) => {
+      if (tb.dataset.enhanced) return;
+      tb.dataset.enhanced = '1';
+      const rows = [...tb.rows];
+      if (!rows.length) return;
+      const head = rows[0];
+      const hasHeader = rows.length > 1 && head.cells.length > 1 && [...head.cells].every((c) => c.tagName === 'TH');
+      if (hasHeader) {
+        const labels = [...head.cells].map((c) => c.textContent.trim());
+        tb.classList.add('stack');
+        head.classList.add('head-row');
+        rows.slice(1).forEach((r) => [...r.cells].forEach((c, i) => { if (labels[i]) c.dataset.label = labels[i]; }));
+      } else {
+        tb.classList.add('kv');
+      }
+      const wrap = document.createElement('div');
+      wrap.className = 'table-wrap';
+      tb.parentNode.insertBefore(wrap, tb);
+      wrap.appendChild(tb);
     });
   }
 
@@ -307,7 +336,7 @@
             : 'Lecciones cortas, ejemplos que se ejecutan solos, ejercicios que se corrigen al instante y un simulacro con el reparto real del examen.'}</p>
           <div class="actions">
             ${next
-              ? `<a class="btn primary big" href="#/lesson/${esc(next.id)}">${started ? 'Continuar' : 'Empezar'}: ${esc(next.id)} ${esc(next.title)} →</a>`
+              ? `<a class="btn primary big" href="#/lesson/${esc(next.id)}">${started ? 'Continuar' : 'Empezar'}: <span class="show-sm">lección </span>${esc(next.id)}<span class="hide-sm"> ${esc(next.title)}</span> →</a>`
               : '<a class="btn primary big" href="#/exam">¡Todo completado! Haz un simulacro →</a>'}
           </div>
         </div>
@@ -1105,6 +1134,7 @@
       default: renderHome();
     }
     const m = main();
+    enhanceTables(m);
     m.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -1131,10 +1161,16 @@
       try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* ignore */ }
     });
     $('#menu-toggle').addEventListener('click', () => document.body.classList.toggle('nav-open'));
+    document.querySelectorAll('.bottom-nav [data-icon]').forEach((el) => el.insertAdjacentHTML('afterbegin', ico(el.dataset.icon)));
+    $('#bottom-menu').addEventListener('click', () => {
+      document.body.classList.toggle('nav-open');
+      setActiveNav(location.hash || '#/');
+    });
     $('#nav-overlay').addEventListener('click', () => document.body.classList.remove('nav-open'));
     $('#search').addEventListener('input', (e) => applySearch(e.target.value));
     $('#reset-progress').addEventListener('click', resetProgress);
     renderSidebar();
+    new MutationObserver(() => enhanceTables(main())).observe(main(), { childList: true, subtree: true });
     window.addEventListener('hashchange', route);
     route();
     if (MDB.sync) setupAccount();

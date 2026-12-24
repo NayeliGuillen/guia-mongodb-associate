@@ -23,7 +23,7 @@
   <a class="skip-link" href="#main">Saltar al contenido</a>
   <header class="topbar">
     <button class="icon-btn" id="menu-toggle" aria-label="Abrir o cerrar el menú"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
-    <a class="brand" href="#/"><img class="brand-logo" src="img/favicon.svg" alt="" width="26" height="26"> MongoDB Associate Developer <span class="brand-sub">· Guía C#</span></a>
+    <a class="brand" href="#/"><img class="brand-logo" src="img/favicon.svg" alt="" width="26" height="26"> <span class="brand-full">MongoDB Associate Developer</span><span class="brand-short">Guía MongoDB</span> <span class="brand-sub">· Guía C#</span></a>
     <nav class="top-links" aria-label="Secciones">
       <a href="#/exam">Simulacro</a>
       <a href="#/cards">Tarjetas</a>
@@ -60,6 +60,14 @@
     <div class="nav-overlay" id="nav-overlay"></div>
     <main id="main" tabindex="-1"></main>
   </div>
+
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <a href="#/" data-icon="home"><span>Inicio</span></a>
+    <button type="button" id="bottom-menu" data-icon="book" aria-label="Abrir el temario"><span>Temario</span></button>
+    <a href="#/cards" data-icon="cards"><span>Tarjetas</span></a>
+    <a href="#/exam" data-icon="timer"><span>Simulacro</span></a>
+    <a href="#/console" data-icon="terminal"><span>Consola</span></a>
+  </nav>
 
   <script src="js/icons.js"></script>
   <script src="js/bson.js"></script>
